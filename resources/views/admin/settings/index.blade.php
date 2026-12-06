@@ -282,6 +282,35 @@
         </div>
 
         <div class="settings-section">
+            <h2>DeepSeek AI</h2>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="deepseek_api_key">API-ключ DeepSeek</label>
+                    <input type="password" name="deepseek_api_key" id="deepseek_api_key" value="" placeholder="{{ $settings['deepseek_api_key'] ? '●●●●●●●●' : 'Введите API-ключ' }}" autocomplete="new-password" data-form-type="other">
+                    <input type="hidden" name="deepseek_api_key_old" value="{{ $settings['deepseek_api_key'] }}">
+                    <span class="help-text">Ключ из личного кабинета platform.deepseek.com. Оставьте пустым, чтобы не изменять. Проверка соединения использует сохранённый или введённый ниже ключ.</span>
+                    @error('deepseek_api_key') <span class="error">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="deepseek_model">Модель *</label>
+                    <select name="deepseek_model" id="deepseek_model">
+                        <option value="deepseek-flash" {{ old('deepseek_model', $settings['deepseek_model']) === 'deepseek-flash' ? 'selected' : '' }}>deepseek-flash (V4.1-Flash — быстрее и дешевле)</option>
+                        <option value="deepseek-v4-pro" {{ old('deepseek_model', $settings['deepseek_model']) === 'deepseek-v4-pro' ? 'selected' : '' }}>deepseek-v4-pro (V4-Pro — качественнее)</option>
+                    </select>
+                    <span class="help-text">Модель для всех запросов DeepSeek. По умолчанию — deepseek-flash.</span>
+                    @error('deepseek_model') <span class="error">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group full-width">
+                    <button type="button" class="btn" id="deepseek-test-btn" style="background: #7c3aed; color: #fff;">Проверить соединение</button>
+                    <span id="deepseek-test-status" class="help-text" style="display: block; margin-top: 0.5rem;"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
             <h2>Настройки почты (SMTP)</h2>
             
             <div class="form-grid">
@@ -366,6 +395,55 @@
 </div>
 
 <script>
+// Проверка соединения с DeepSeek API
+document.getElementById('deepseek-test-btn').addEventListener('click', function() {
+    const btn = this;
+    const status = document.getElementById('deepseek-test-status');
+    const apiKeyInput = document.getElementById('deepseek_api_key');
+    const modelSelect = document.getElementById('deepseek_model');
+    
+    const apiKey = apiKeyInput.value.trim() || apiKeyInput.closest('.form-group').querySelector('input[name="deepseek_api_key_old"]').value;
+    
+    if (!apiKey) {
+        status.textContent = 'Сначала укажите API-ключ.';
+        status.style.color = '#dc2626';
+        return;
+    }
+    
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = 'Проверяем...';
+    status.textContent = '';
+    status.style.color = '';
+    
+    const formData = new FormData();
+    formData.append('api_key', apiKey);
+    formData.append('model', modelSelect.value);
+    formData.append('_token', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+    
+    fetch('{{ route("admin.deepseek.test") }}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+        status.textContent = data.message;
+        status.style.color = data.success ? '#059669' : '#dc2626';
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        status.textContent = 'Ошибка запроса: ' + error.message;
+        status.style.color = '#dc2626';
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.textContent = originalText;
+    });
+});
+
 // Автосохранение настройки отображения контактов разработчика
 function toggleDeveloperContacts(element) {
     const isActive = element.classList.contains('active');

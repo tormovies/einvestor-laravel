@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\TagController as AdminTagController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\RedirectController as AdminRedirectController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\DeepSeekController as AdminDeepSeekController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
@@ -116,6 +117,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [AdminSettingsController::class, 'store'])->name('settings.store');
     Route::post('/settings/developer-contacts', [AdminSettingsController::class, 'saveDeveloperContacts'])->name('settings.saveDeveloperContacts');
+    
+    // DeepSeek AI
+    Route::post('/deepseek/test', [AdminDeepSeekController::class, 'test'])->name('deepseek.test');
+    Route::post('/deepseek/suggest', [AdminDeepSeekController::class, 'suggest'])->name('deepseek.suggest');
+    Route::post('/deepseek/format', [AdminDeepSeekController::class, 'format'])->name('deepseek.format');
 });
 
 // Страницы (должен быть последним, так как перехватывает любые другие пути)

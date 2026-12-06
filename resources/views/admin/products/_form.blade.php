@@ -406,6 +406,10 @@
         <!-- Описание с визуальным редактором -->
         <div class="form-group full-width">
             <label for="description">Описание</label>
+            <div style="margin-bottom: 0.5rem;">
+                <button type="button" class="btn" id="ds-format-btn" style="background: #7c3aed; color: #fff;">Форматировать DeepSeek</button>
+                <span class="help-text" style="margin-left: 0.5rem;">AI улучшит структуру текста; картинки не изменятся (предпросмотр со сверкой).</span>
+            </div>
             <div class="editor-container">
                 <div id="editor-content" class="editor-content"></div>
             </div>
@@ -549,7 +553,8 @@
         
         <!-- SEO настройки -->
         <div class="form-group full-width" style="margin-top: 2rem; padding-top: 2rem; border-top: 2px solid #e5e7eb;">
-            <h2 style="font-size: 1.25rem; margin-bottom: 1rem; color: #374151;">SEO настройки</h2>
+            <h2 style="font-size: 1.25rem; margin-bottom: 1rem; color: #374151; display: inline-block;">SEO настройки</h2>
+            <button type="button" class="btn" id="ds-seo-btn" style="background: #7c3aed; color: #fff; margin-left: 1rem;">Помощь DeepSeek</button>
         </div>
         
         <!-- SEO Title -->
@@ -649,6 +654,30 @@
                 console.log('Description saved:', descriptionTextarea.value.substring(0, 100) + '...');
             });
         }
+
+        // DeepSeek: доступ к редактору из внешних обработчиков
+        window.dsGetQuill = function() { return quill; };
+        window.dsOnFormatApplied = function(html) {
+            try {
+                quill.setText('');
+                quill.clipboard.dangerouslyPasteHTML(0, html);
+            } catch (e) {
+                quill.root.innerHTML = html;
+            }
+            document.getElementById('description').value = quill.root.innerHTML;
+        };
+    });
+
+    // DeepSeek: кнопки
+    document.getElementById('ds-format-btn').addEventListener('click', function() {
+        const q = window.dsGetQuill ? window.dsGetQuill() : null;
+        if (q) document.getElementById('description').value = q.root.innerHTML;
+        window.dsRunFormat();
+    });
+    document.getElementById('ds-seo-btn').addEventListener('click', function() {
+        const q = window.dsGetQuill ? window.dsGetQuill() : null;
+        if (q) document.getElementById('description').value = q.root.innerHTML;
+        window.dsShowSeoHelp('product', document.getElementById('short_description').value, document.getElementById('description').value);
     });
 
     // Превью изображения
@@ -915,3 +944,5 @@
         }
     });
 </script>
+
+@include('admin.partials.deepseek-modal')

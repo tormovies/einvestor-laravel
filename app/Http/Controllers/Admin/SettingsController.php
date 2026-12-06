@@ -36,6 +36,9 @@ class SettingsController extends Controller
             'mail_admin_email' => Setting::get('mail.admin_email', config('mail.admin_email', '')),
             // Общие настройки
             'show_developer_contacts' => Setting::get('general.show_developer_contacts', true),
+            // DeepSeek
+            'deepseek_api_key' => Setting::get('deepseek.api_key', ''),
+            'deepseek_model' => Setting::get('deepseek.model', 'deepseek-flash'),
         ];
 
         return view('admin.settings.index', compact('settings'));
@@ -78,6 +81,13 @@ class SettingsController extends Controller
         // Валидация общих настроек
         $generalValidated = $request->validate([
             'show_developer_contacts' => 'nullable|boolean',
+        ]);
+
+        // Валидация настроек DeepSeek
+        $deepseekValidated = $request->validate([
+            'deepseek_api_key' => 'nullable|string|max:255',
+            'deepseek_api_key_old' => 'nullable|string',
+            'deepseek_model' => 'required|in:deepseek-flash,deepseek-v4-pro',
         ]);
 
         // Сохраняем настройки Робокассы
@@ -127,6 +137,13 @@ class SettingsController extends Controller
         // Сохраняем общие настройки
         $showDeveloperContacts = $request->has('show_developer_contacts') && $request->boolean('show_developer_contacts');
         Setting::set('general.show_developer_contacts', $showDeveloperContacts, 'boolean', 'general', 'Отображать блок контактов разработчика');
+
+        // Сохраняем настройки DeepSeek (ключ: если поле пустое, сохраняем старое значение)
+        $deepseekApiKey = (isset($deepseekValidated['deepseek_api_key']) && $deepseekValidated['deepseek_api_key'] !== '')
+            ? trim($deepseekValidated['deepseek_api_key'])
+            : ($deepseekValidated['deepseek_api_key_old'] ?? '');
+        Setting::set('deepseek.api_key', $deepseekApiKey, 'string', 'deepseek', 'API-ключ DeepSeek');
+        Setting::set('deepseek.model', $deepseekValidated['deepseek_model'], 'string', 'deepseek', 'Модель DeepSeek');
 
         // Очищаем кэш настроек
         Setting::clearCache();
