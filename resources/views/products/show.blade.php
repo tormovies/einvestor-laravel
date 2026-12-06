@@ -19,6 +19,7 @@
 @section('title', $seoTitle)
 
 @section('content')
+<x-admin-edit-button :url="route('admin.products.edit', $product->id)" />
 <div class="content">
     <article>
         <h1>{{ $seoH1 }}</h1>

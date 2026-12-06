@@ -32,9 +32,11 @@ class PostFileController extends Controller
         
         // Разрешаем если:
         // 1. Referer отсутствует (пользователь может блокировать referer - разрешаем)
-        // 2. Referer содержит наш домен
+        // 2. Referer содержит наш домен (APP_URL) или хост текущего запроса
+        //    (локальная копия сайта доступна и по localhost, и по 127.0.0.1)
         // Запрещаем если referer есть, но с другого домена
-        if ($referer && $refererHost && $refererHost !== $appHost) {
+        $allowedHosts = array_values(array_unique(array_filter([$appHost, request()->getHost()])));
+        if ($referer && $refererHost && !in_array($refererHost, $allowedHosts, true)) {
             abort(403, 'Доступ к файлу разрешен только с сайта ' . $appHost);
         }
 

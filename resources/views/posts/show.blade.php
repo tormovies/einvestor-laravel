@@ -19,6 +19,7 @@
 @section('title', $seoTitle)
 
 @section('content')
+<x-admin-edit-button :url="route('admin.posts.edit', $post->id)" />
 <div class="content">
     <article>
         <h1>{{ $seoH1 }}</h1>
@@ -645,37 +646,75 @@
         function createGalleryGroup(images) {
             // Если только одно изображение, не создаем галерею - оставляем как есть
             if (images.length < 2) return;
-            
+
             const gallery = document.createElement('div');
             gallery.className = 'image-gallery';
-            
-            images.forEach((img) => {
+
+            images.forEach(function(img, idx) {
+                const clone = img.cloneNode(true);
+                if (!clone.getAttribute('alt')) {
+                    clone.alt = 'Изображение ' + (idx + 1);
+                }
+                const wrapLink = img.closest('a[href]');
+                if (wrapLink && /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(wrapLink.getAttribute('href'))) {
+                    clone.dataset.fullsrc = wrapLink.getAttribute('href');
+                }
                 const wrapper = document.createElement('div');
-                wrapper.appendChild(img.cloneNode(true));
+                wrapper.appendChild(clone);
                 gallery.appendChild(wrapper);
             });
             
             const firstImg = images[0];
             const firstParent = firstImg.parentElement;
+            const wrapAnchor = firstImg.closest('a[href]');
+            let insertParent, insertBefore;
             
-            if (firstParent.tagName === 'P' || firstParent.tagName === 'DIV') {
-                if (firstParent.children.length === 1 && (firstParent.tagName === 'P' || firstParent.tagName === 'DIV')) {
-                    firstParent.parentElement.insertBefore(gallery, firstParent);
-                    firstParent.remove();
+            if (wrapAnchor && wrapAnchor.parentElement) {
+                insertParent = wrapAnchor.parentElement;
+                insertBefore = wrapAnchor;
+            } else if (firstParent.tagName === 'P' || firstParent.tagName === 'DIV') {
+                if (firstParent.children.length === 1) {
+                    insertParent = firstParent.parentElement;
+                    insertBefore = firstParent;
                 } else {
-                    firstParent.insertBefore(gallery, firstImg);
-                    firstImg.remove();
-                    images.slice(1).forEach(img => img.remove());
+                    insertParent = firstParent;
+                    insertBefore = firstImg;
                 }
             } else {
-                firstParent.insertBefore(gallery, firstImg);
-                firstImg.remove();
-                images.slice(1).forEach(img => img.remove());
+                insertParent = firstParent;
+                insertBefore = firstImg;
             }
+            
+            insertParent.insertBefore(gallery, insertBefore);
+            
+            images.forEach(function(img) {
+                const wrap = img.parentElement;
+                img.remove();
+                if (wrap && wrap !== insertParent && wrap.children.length === 0 && !wrap.textContent.trim()) {
+                    wrap.remove();
+                }
+            });
         }
         
         // Инициализация галереи (только для групп из 2+ изображений)
         groupAdjacentImages();
+
+        // Ссылки-обёртки картинок: дублируем оригинал в новой вкладке (fallback на случай ошибки JS)
+        postContent.querySelectorAll('a[href]').forEach(function(link) {
+            const img = link.querySelector('img');
+            if (img && /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(link.getAttribute('href'))) {
+                link.setAttribute('target', '_blank');
+                link.setAttribute('rel', 'noopener');
+            }
+        });
+
+        // Ссылки на файлы индикаторов/архивов: открываем в новом окне, чтобы не заменять текст статьи
+        postContent.querySelectorAll('a[href]').forEach(function(link) {
+            if (/\.(mq4|mq5|ex4|ex5|mqh|zip|rar)(\?|#|$)/i.test(link.getAttribute('href'))) {
+                link.setAttribute('target', '_blank');
+                link.setAttribute('rel', 'noopener');
+            }
+        });
         
         // Lightbox функциональность
         const overlay = document.createElement('div');
@@ -700,7 +739,14 @@
         
         function updateLightbox() {
             const img = imageArray[currentIndex];
-            lightboxContent.innerHTML = `<img src="${img.src}" alt="${img.alt || ''}">`;
+            const link = img.closest('a[href]');
+            const linkedHref = link ? link.getAttribute('href') : null;
+            const fullSrc = (img.dataset.fullsrc && /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(img.dataset.fullsrc))
+                ? img.dataset.fullsrc
+                : (linkedHref && /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(linkedHref))
+                    ? linkedHref
+                    : img.src;
+            lightboxContent.innerHTML = `<img src="${fullSrc}" alt="${img.alt || ''}">`;
             lightboxCounter.textContent = `${currentIndex + 1} / ${imageArray.length}`;
         }
         
@@ -731,6 +777,8 @@
         // Обработчики событий
         postContent.addEventListener('click', function(e) {
             if (e.target.tagName === 'IMG') {
+                e.preventDefault();
+                e.stopPropagation();
                 const allImages = Array.from(postContent.querySelectorAll('img'));
                 const index = allImages.indexOf(e.target);
                 if (index !== -1) {

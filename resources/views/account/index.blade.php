@@ -18,6 +18,9 @@
             <a href="{{ route('account.orders') }}" class="btn">Мои заказы</a>
             <a href="{{ route('account.downloads') }}" class="btn">Мои файлы</a>
             <a href="{{ route('account.profile') }}" class="btn" style="background: #6b7280;">Профиль</a>
+            @if(auth()->check() && auth()->user()->isAdmin())
+            <a href="{{ route('admin.dashboard') }}" class="btn" style="background: #7c3aed;">Админ-панель</a>
+            @endif
             <a href="{{ route('products.index') }}" class="btn" style="background: #16a34a;">Перейти к товарам</a>
         </div>
     </div>
