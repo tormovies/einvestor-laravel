@@ -115,8 +115,8 @@
     @if($latestPosts->count() > 0)
     <section class="articles-section">
         <div class="section-header">
-            <h2 class="section-title">Последние статьи</h2>
-            <a href="{{ route('articles.index') }}" class="section-link">Все статьи →</a>
+            <h2 class="section-title">Последние публикации</h2>
+            <a href="{{ route('articles.index') }}" class="section-link">Все публикации →</a>
         </div>
         <div class="articles-grid" id="articles-container">
             @foreach($latestPosts as $post)
@@ -781,9 +781,9 @@
     const articlesContainer = document.getElementById('articles-container');
     const toggleButtons = document.querySelectorAll('.view-toggle-btn');
     
-    // Загружаем сохраненный выбор или используем 'grid' по умолчанию
-    const savedView = localStorage.getItem(STORAGE_KEY) || 'grid';
-    
+    // Загружаем сохраненный выбор
+    const savedView = localStorage.getItem(STORAGE_KEY);
+
     // Применяем сохраненный вид
     function applyView(view) {
         if (view === 'list') {
@@ -805,7 +805,13 @@
     }
     
     // Применяем сохраненный вид при загрузке
-    applyView(savedView);
+    if (savedView === 'list' || savedView === 'grid') {
+        applyView(savedView);
+    } else {
+        // Первый визит: статьи — строками, товары — плиткой
+        if (articlesContainer) articlesContainer.classList.add('list-view');
+        if (productsContainer) productsContainer.classList.remove('list-view');
+    }
     
     // Обработчики кликов на кнопки
     toggleButtons.forEach(btn => {

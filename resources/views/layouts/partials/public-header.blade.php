@@ -395,6 +395,7 @@
                 <ul class="nav-links" id="navLinks">
                     <li><a href="{{ route('home') }}">Главная</a></li>
                     <li><a href="{{ route('products.index') }}">Товары</a></li>
+                    <li><a href="{{ route('articles.index') }}">Публикации</a></li>
                     @foreach($headerMenuPages ?? [] as $navPage)
                     <li><a href="{{ route('pages.show', $navPage->slug) }}">{{ $navPage->title }}</a></li>
                     @endforeach
@@ -407,7 +408,6 @@
                         @endif
                     </a></li>
                     <li><a href="/obratnaya-svyaz">Контакты</a></li>
-                    <li><a href="{{ route('articles.index') }}">Статьи</a></li>
                     @auth
                     <li><a href="{{ route('account.index') }}">Личный кабинет</a></li>
                     <li>

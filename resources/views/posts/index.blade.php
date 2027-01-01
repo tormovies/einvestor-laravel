@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
 @php
-    $seoTitle = $systemPage->seo_title ?? 'Статьи - EInvestor';
-    $seoDescription = $systemPage->seo_description ?? 'Полезные статьи о торговле и индикаторах';
-    $seoH1 = $systemPage->seo_h1 ?? 'Статьи';
+    $seoTitle = $systemPage->seo_title ?? 'Публикации - EInvestor';
+    $seoDescription = $systemPage->seo_description ?? 'Полезные публикации о торговле и индикаторах';
+    $seoH1 = $systemPage->seo_h1 ?? 'Публикации';
 @endphp
 
 @section('seo')
