@@ -134,7 +134,7 @@
                         <a href="{{ route('articles.show', $post->slug) }}">{{ $post->title }}</a>
                     </h3>
                     @if($post->excerpt)
-                    <p class="article-excerpt">{{ Str::limit(strip_tags($post->excerpt), 120) }}</p>
+                    <p class="article-excerpt">{{ Str::limit(strip_tags($post->excerpt), 220) }}</p>
                     @endif
                     <a href="{{ route('articles.show', $post->slug) }}" class="article-link">
                         Читать далее
@@ -578,7 +578,7 @@
 .articles-grid.list-view .article-excerpt {
     font-size: 0.75rem;
     margin-bottom: 0.5rem;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
 }
 
 .articles-grid.list-view .article-link {
