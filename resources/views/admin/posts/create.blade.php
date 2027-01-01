@@ -336,7 +336,8 @@
                 <label for="content">Содержание</label>
                 <div style="margin-bottom: 0.5rem;">
                     <button type="button" class="btn" id="ds-format-btn" style="background: #7c3aed; color: #fff;">Форматировать DeepSeek</button>
-                    <span class="help-text" style="margin-left: 0.5rem;">AI улучшит структуру текста; картинки не изменятся (предпросмотр со сверкой).</span>
+                    <button type="button" class="btn" id="insert-code-btn" style="background: #374151; color: #fff; margin-left: 0.5rem;">&lt;/&gt; Вставить код</button>
+                    <span class="help-text" style="margin-left: 0.5rem;">AI улучшит структуру текста; картинки и блоки кода не изменятся (предпросмотр со сверкой).</span>
                 </div>
                 <div class="editor-container">
                     <div id="editor-content" class="editor-content"></div>
@@ -347,6 +348,7 @@
             
             <div class="form-group">
                 <label for="status">Статус *</label>
+
                 <select name="status" id="status" required>
                     <option value="publish" {{ old('status') === 'publish' ? 'selected' : '' }}>Опубликовано</option>
                     <option value="draft" {{ old('status') === 'draft' ? 'selected' : '' }}>Черновик</option>
@@ -442,6 +444,140 @@
 <link href="{{ asset('vendor/quill/quill.snow.css') }}" rel="stylesheet">
 <script src="{{ asset('vendor/quill/quill.js') }}"></script>
 
+<style>
+    .code-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 11000;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    .code-modal-overlay.active {
+        display: flex;
+    }
+    .code-modal {
+        background: #fff;
+        border-radius: 10px;
+        width: 100%;
+        max-width: 760px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    .code-modal-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .code-modal-header h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        color: #1f2937;
+    }
+    .code-modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+        color: #6b7280;
+        padding: 0.25rem 0.5rem;
+    }
+    .code-modal-close:hover {
+        color: #374151;
+    }
+    .code-modal-body {
+        padding: 1rem 1.25rem;
+        overflow-y: auto;
+    }
+    .code-modal-body .code-lang-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+    .code-modal-body label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+    }
+    .code-modal-body select {
+        padding: 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+    }
+    .code-modal-body textarea {
+        width: 100%;
+        min-height: 260px;
+        padding: 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-family: Consolas, Monaco, 'Courier New', monospace;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        resize: vertical;
+        white-space: pre;
+        tab-size: 4;
+    }
+    .code-modal-body textarea:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .code-modal-body .code-hint {
+        font-size: 0.75rem;
+        color: #6b7280;
+        margin-top: 0.5rem;
+    }
+    .code-modal-footer {
+        padding: 0.875rem 1.25rem;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+    }
+</style>
+
+<!-- Модалка вставки кода -->
+<div class="code-modal-overlay" id="code-modal-overlay">
+    <div class="code-modal">
+        <div class="code-modal-header">
+            <h3>Вставить код</h3>
+            <button type="button" class="code-modal-close" id="code-modal-close">&times;</button>
+        </div>
+        <div class="code-modal-body">
+            <div class="code-lang-row">
+                <label for="code-lang">Язык:</label>
+                <select id="code-lang">
+                    <option value="mql4">MQL4</option>
+                    <option value="mql5">MQL5</option>
+                    <option value="php">PHP</option>
+                    <option value="js">JavaScript</option>
+                    <option value="html">HTML</option>
+                    <option value="css">CSS</option>
+                    <option value="bash">Bash</option>
+                    <option value="plain">Простой текст</option>
+                </select>
+            </div>
+            <textarea id="code-input" placeholder="Вставьте исходный код..." spellcheck="false"></textarea>
+            <div class="code-hint">Код сохранит переносы строк и отступы. Для выхода из блока кода нажмите Enter на пустой строке внизу блока.</div>
+        </div>
+        <div class="code-modal-footer">
+            <button type="button" class="btn btn-secondary" id="code-modal-cancel">Отмена</button>
+            <button type="button" class="btn btn-primary" id="code-modal-insert">Вставить</button>
+        </div>
+        <input type="hidden" id="code-edit-pre" value="">
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Инициализация визуального редактора
@@ -453,6 +589,7 @@
                     ['bold', 'italic', 'underline', 'strike'],
                     [{ 'list': 'ordered'}, { 'list': 'bullet' }],
                     [{ 'color': [] }, { 'background': [] }],
+                    ['code-block'],
                     ['link', 'image'],
                     ['clean']
                 ]
@@ -491,6 +628,121 @@
             }
             document.getElementById('content').value = quill.root.innerHTML;
         };
+
+        // Вставка блока кода
+        const codeModal = document.getElementById('code-modal-overlay');
+        const codeInput = document.getElementById('code-input');
+        const codeLang = document.getElementById('code-lang');
+        const codeEditPre = document.getElementById('code-edit-pre');
+
+        function openCodeModal(preElement) {
+            codeEditPre.value = preElement ? '1' : '';
+            codeInput.value = preElement ? preElement.textContent : '';
+            const existing = preElement && (preElement.getAttribute('data-lang') || (preElement.querySelector('code') && preElement.querySelector('code').className.match(/language-([\w-]+)/) || [])[1]);
+            codeLang.value = existing && codeLang.querySelector(`option[value="${existing}"]`) ? existing : 'plain';
+            codeModal.classList.add('active');
+            codeInput.focus();
+        }
+
+        function closeCodeModal() {
+            codeModal.classList.remove('active');
+            codeInput.value = '';
+            codeEditPre.value = '';
+        }
+
+        document.getElementById('insert-code-btn').addEventListener('click', function() {
+            // Если курсор внутри существующего pre - редактируем его
+            const range = quill.getSelection(true);
+            let inPre = null;
+            if (range) {
+                const blot = quill.scroll.descendants(
+                    function(b) { return b.domNode && b.domNode.tagName === 'PRE'; },
+                    range.index,
+                    range.length
+                );
+                if (blot && blot.length > 0) inPre = blot[0].domNode;
+            }
+            openCodeModal(inPre);
+        });
+
+        document.getElementById('code-modal-close').addEventListener('click', closeCodeModal);
+        document.getElementById('code-modal-cancel').addEventListener('click', closeCodeModal);
+        codeModal.addEventListener('click', function(e) {
+            if (e.target === codeModal) closeCodeModal();
+        });
+
+        document.getElementById('code-modal-insert').addEventListener('click', function() {
+            const text = codeInput.value.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+            const lang = codeLang.value;
+            const editing = codeEditPre.value === '1';
+
+            if (text.trim() === '') {
+                if (editing) {
+                    // Пустой код в режиме правки - удаляем блок
+                    const pre = findPreAtCursor();
+                    if (pre) {
+                        const blot = window.Quill.find(pre);
+                        if (blot) {
+                            const index = quill.getIndex(blot);
+                            quill.deleteText(index, blot.length(), 'user');
+                        }
+                    }
+                }
+                closeCodeModal();
+                return;
+            }
+
+            const lines = text.split('\n').map(function(line) {
+                return { insert: line + '\n', attributes: { 'code-block': true } };
+            });
+
+            if (editing) {
+                const pre = findPreAtCursor();
+                if (pre) {
+                    const blot = window.Quill.find(pre);
+                    if (blot) {
+                        const index = quill.getIndex(blot);
+                        quill.deleteText(index, blot.length(), 'user');
+                        quill.insertText(index, '', 'user');
+                        updateContents(lines, index);
+                        document.getElementById('content').value = quill.root.innerHTML;
+                        closeCodeModal();
+                        return;
+                    }
+                }
+            }
+
+            const range = quill.getSelection(true);
+            const insertIndex = range ? range.index : quill.getLength();
+            updateContents(lines, insertIndex);
+            quill.setSelection(insertIndex + text.length + 1, 'user');
+            document.getElementById('content').value = quill.root.innerHTML;
+            closeCodeModal();
+        });
+
+        function updateContents(lines, index) {
+            const Delta = quill.constructor.import('delta');
+            const delta = new Delta();
+            delta.retain(index);
+            lines.forEach(function(line) { delta.insert(line.insert, line.attributes); });
+            quill.updateContents(delta, 'user');
+        }
+
+        function findPreAtCursor() {
+            const range = quill.getSelection();
+            if (!range) return null;
+            const blots = quill.scroll.descendants(
+                function(b) { return b.domNode && b.domNode.tagName === 'PRE'; },
+                range.index,
+                Math.max(range.length, 1)
+            );
+            return blots && blots.length > 0 ? blots[0].domNode : null;
+        }
+
+        // Выход из code-block по Enter на пустой последней строке
+        quill.on('text-change', function() {
+            document.getElementById('content').value = quill.root.innerHTML;
+        });
     });
 
     // DeepSeek: кнопки

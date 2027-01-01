@@ -168,6 +168,69 @@
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         display: block;
     }
+
+    /* Стили для блоков кода */
+    .product-description pre {
+        position: relative;
+        background: #23241f;
+        color: #f8f8f2;
+        padding: 1.25rem;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 1.5rem 0;
+        font-family: Consolas, Monaco, 'Courier New', monospace;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        tab-size: 4;
+        white-space: pre;
+    }
+
+    .product-description pre code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+        font-size: inherit;
+        display: block;
+        border-radius: 0;
+    }
+
+    .product-description pre .code-copy-btn {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        background: rgba(255, 255, 255, 0.12);
+        color: #e5e7eb;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        padding: 0.25rem 0.625rem;
+        font-size: 0.75rem;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.2s, background 0.2s;
+        font-family: inherit;
+    }
+
+    .product-description pre:hover .code-copy-btn {
+        opacity: 1;
+    }
+
+    .product-description pre .code-copy-btn:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .product-description pre .code-copy-btn.copied {
+        color: #86efac;
+    }
+
+    .product-description :not(pre) > code {
+        background: #f3f4f6;
+        color: #b91c1c;
+        padding: 0.125rem 0.375rem;
+        border-radius: 4px;
+        font-size: 85%;
+        font-family: Consolas, Monaco, 'Courier New', monospace;
+        border: 1px solid #e5e7eb;
+    }
     
     /* Одиночные изображения - полная ширина до 1200px */
     .product-description > p:has(> img:only-child),
@@ -556,6 +619,47 @@
         
         // Запускаем группировку
         groupAdjacentImages();
+        
+        // Копирование блоков кода
+        productDescription.querySelectorAll('pre').forEach(function(pre) {
+            if (pre.querySelector('.code-copy-btn')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'code-copy-btn';
+            btn.textContent = 'Копировать';
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const copy = btn.textContent;
+                function done(ok) {
+                    btn.textContent = ok ? 'Скопировано' : 'Ошибка';
+                    btn.classList.add('copied');
+                    setTimeout(function() {
+                        btn.textContent = copy;
+                        btn.classList.remove('copied');
+                    }, 1500);
+                }
+                const codeText = pre.querySelector('code') ? pre.querySelector('code').textContent : pre.textContent;
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(codeText).then(function() { done(true); }, function() { done(false); });
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = codeText;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        document.execCommand('copy');
+                        done(true);
+                    } catch (err) {
+                        done(false);
+                    }
+                    ta.remove();
+                }
+            });
+            pre.appendChild(btn);
+        });
         
         // Инициализируем lightbox после группировки
         initLightbox();
