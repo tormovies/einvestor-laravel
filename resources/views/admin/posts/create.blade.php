@@ -608,6 +608,32 @@
             }
         }
 
+        // Тултип ссылки: не даём уехать за нижний край редактора (иначе обрезается overflow:hidden)
+        quill.theme.tooltip.position = function(reference) {
+            const left = reference.left + reference.width / 2 - this.root.offsetWidth / 2;
+            const editor = quill.container;
+            const editorBounds = editor.getBoundingClientRect();
+            let top = reference.bottom + quill.root.scrollTop;
+            const tooltipHeight = this.root.offsetHeight || 30;
+            const editorHeight = editor.clientHeight;
+            if (top + tooltipHeight > editorHeight) {
+                const refHeight = reference.bottom - reference.top;
+                top = Math.max(0, reference.top - refHeight - tooltipHeight + quill.root.scrollTop);
+                this.root.classList.add('ql-flip');
+            } else {
+                this.root.classList.remove('ql-flip');
+            }
+            this.root.style.top = top + 'px';
+            let shift = 0;
+            let rightLimit = editorBounds.width;
+            if (left + this.root.offsetWidth > rightLimit) {
+                shift = rightLimit - (left + this.root.offsetWidth);
+            }
+            let finalLeft = Math.max(0, left + shift);
+            this.root.style.left = finalLeft + 'px';
+            return shift;
+        };
+
         // Сохранение контента в textarea перед отправкой формы
         const form = document.querySelector('.post-form');
         if (form && contentTextarea) {
