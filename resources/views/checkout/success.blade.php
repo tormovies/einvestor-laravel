@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('noindex', '1')
+
 @section('title', 'Заказ создан - EInvestor')
 
 @section('content')

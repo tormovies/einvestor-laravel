@@ -9,7 +9,9 @@
 @php
     $title = $title ?? config('app.name');
     $description = $description ?? 'Магазин скриптов и индикаторов для торговли';
-    $image = $image ?? asset('images/og-default.jpg');
+    // Фолбэк: если картинка не задана или битый путь (старый WordPress, C:\) - используем дефолтную
+    $imageOk = $image && str_contains($image, '/storage/') && !str_contains($image, 'wp-content') && !str_contains($image, 'C:');
+    $image = $imageOk ? $image : asset('images/og-default.jpg');
     $url = $url ?? url()->current();
     $siteName = config('app.name');
 @endphp

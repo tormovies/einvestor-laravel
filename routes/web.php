@@ -22,8 +22,12 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RobokassaController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Route;
+
+// Sitemap для поисковых систем
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
 // Главная страница
 Route::get('/', [HomeController::class, 'index'])->name('home');

@@ -13,6 +13,20 @@
         :description="$homeSeoDescription"
         :url="route('home')"
         type="website" />
+    <x-json-ld :data="[
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'EInvestor',
+        'url' => route('home'),
+        'logo' => asset('images/og-default.jpg'),
+        'description' => $homeSeoDescription,
+    ]" />
+    <x-json-ld :data="[
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => 'EInvestor',
+        'url' => route('home'),
+    ]" />
 @endsection
 
 @section('title', $homeSeoTitle)

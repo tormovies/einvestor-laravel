@@ -9,6 +9,10 @@
         <meta name="description" content="Магазин скриптов и индикаторов для торговли">
     @endif
     
+    @if (View::hasSection('noindex') && \Illuminate\Support\Str::of(view()->getSection('noindex'))->trim() == '1')
+        <meta name="robots" content="noindex, follow">
+    @endif
+    
     <style>
         * {
             margin: 0;

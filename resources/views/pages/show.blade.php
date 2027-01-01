@@ -3,7 +3,8 @@
 @php
     $seoTitle = $page->seo_title ?? $page->title . ' - EInvestor';
     $seoDescription = $page->seo_description ?? $page->excerpt ?? Str::limit(strip_tags($page->content), 160);
-    $seoImage = $page->featuredImage ? $page->featuredImage->image_url : asset('images/og-default.jpg');
+    $fiUrl = $page->featuredImage?->image_url;
+    $seoImage = ($fiUrl && str_contains($fiUrl, '/storage/') && !str_contains($fiUrl, 'wp-content') && !str_contains($fiUrl, 'C:')) ? $fiUrl : asset('images/og-default.jpg');
     $seoH1 = $page->seo_h1 ?? $page->title;
 @endphp
 

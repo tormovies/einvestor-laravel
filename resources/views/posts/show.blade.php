@@ -3,7 +3,8 @@
 @php
     $seoTitle = $post->seo_title ?? $post->title . ' - EInvestor';
     $seoDescription = $post->seo_description ?? $post->excerpt ?? Str::limit(strip_tags($post->content), 160);
-    $seoImage = $post->featuredImage ? $post->featuredImage->image_url : asset('images/og-default.jpg');
+    $fiUrl = $post->featuredImage?->image_url;
+    $seoImage = ($fiUrl && str_contains($fiUrl, '/storage/') && !str_contains($fiUrl, 'wp-content') && !str_contains($fiUrl, 'C:')) ? $fiUrl : asset('images/og-default.jpg');
     $seoH1 = $post->seo_h1 ?? $post->title;
 @endphp
 
@@ -14,6 +15,22 @@
         :image="$seoImage"
         :url="route('articles.show', $post->slug)"
         type="article" />
+    <x-json-ld :data="[
+        '@context' => 'https://schema.org',
+        '@type' => 'Article',
+        'headline' => $seoH1,
+        'description' => $seoDescription,
+        'image' => $seoImage,
+        'datePublished' => $post->published_at?->toIso8601String(),
+        'dateModified' => $post->updated_at?->toIso8601String(),
+        'author' => ['@type' => 'Organization', 'name' => 'EInvestor'],
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => 'EInvestor',
+            'url' => route('home'),
+        ],
+        'mainEntityOfPage' => route('articles.show', $post->slug),
+    ]" />
 @endsection
 
 @section('title', $seoTitle)

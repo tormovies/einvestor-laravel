@@ -3,7 +3,8 @@
 @php
     $seoTitle = $product->seo_title ?? $product->name . ' - EInvestor';
     $seoDescription = $product->seo_description ?? $product->short_description ?? Str::limit(strip_tags($product->description), 160);
-    $seoImage = $product->featuredImage ? $product->featuredImage->image_url : asset('images/og-default.jpg');
+    $fiUrl = $product->featuredImage?->image_url;
+    $seoImage = ($fiUrl && str_contains($fiUrl, '/storage/') && !str_contains($fiUrl, 'wp-content') && !str_contains($fiUrl, 'C:')) ? $fiUrl : asset('images/og-default.jpg');
     $seoH1 = $product->seo_h1 ?? $product->name;
 @endphp
 
@@ -14,6 +15,24 @@
         :image="$seoImage"
         :url="route('products.show', $product->slug)"
         type="product" />
+    <x-json-ld :data="[
+        '@context' => 'https://schema.org',
+        '@type' => 'Product',
+        'name' => $seoH1,
+        'description' => $seoDescription,
+        'image' => $seoImage,
+        'sku' => $product->sku ?: ('EI-' . $product->id),
+        'brand' => ['@type' => 'Brand', 'name' => 'EInvestor'],
+        'offers' => [
+            '@type' => 'Offer',
+            'url' => route('products.show', $product->slug),
+            'priceCurrency' => 'RUB',
+            'price' => number_format($product->price, 2, '.', ''),
+            'availability' => $product->stock_status === 'in_stock'
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+        ],
+    ]" />
 @endsection
 
 @section('title', $seoTitle)
