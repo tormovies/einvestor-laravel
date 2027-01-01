@@ -337,7 +337,8 @@
                 <div style="margin-bottom: 0.5rem;">
                     <button type="button" class="btn" id="ds-format-btn" style="background: #7c3aed; color: #fff;">Форматировать DeepSeek</button>
                     <button type="button" class="btn" id="insert-code-btn" style="background: #374151; color: #fff; margin-left: 0.5rem;">&lt;/&gt; Вставить код</button>
-                    <span class="help-text" style="margin-left: 0.5rem;">AI улучшит структуру текста; картинки и блоки кода не изменятся (предпросмотр со сверкой).</span>
+                    <button type="button" class="btn" id="insert-table-btn" style="background: #374151; color: #fff; margin-left: 0.5rem;">Таблица</button>
+                    <span class="help-text" style="margin-left: 0.5rem;">AI улучшит структуру текста; картинки, код и таблицы не изменятся (предпросмотр со сверкой).</span>
                 </div>
                 <div class="editor-container">
                     <div id="editor-content" class="editor-content"></div>
@@ -544,6 +545,21 @@
         justify-content: flex-end;
         gap: 0.75rem;
     }
+    .table-grid-editor {
+        border-collapse: collapse;
+        width: 100%;
+    }
+    .table-grid-editor td {
+        border: 1px solid #cbd5e1;
+        padding: 0.375rem 0.5rem;
+        min-width: 90px;
+        font-size: 0.8125rem;
+    }
+    .table-grid-editor td:focus {
+        outline: 2px solid #2563eb;
+        outline-offset: -2px;
+        background: #eff6ff;
+    }
 </style>
 
 <!-- Модалка вставки кода -->
@@ -578,6 +594,34 @@
     </div>
 </div>
 
+<!-- Модалка вставки таблицы -->
+<div class="code-modal-overlay" id="table-modal-overlay">
+    <div class="code-modal">
+        <div class="code-modal-header">
+            <h3>Вставить таблицу</h3>
+            <button type="button" class="code-modal-close" id="table-modal-close">&times;</button>
+        </div>
+        <div class="code-modal-body">
+            <div class="code-lang-row" style="margin-bottom: 1rem;">
+                <label for="table-rows">Строк:</label>
+                <input type="number" id="table-rows" value="3" min="1" max="30" style="width: 70px; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                <label for="table-cols" style="margin-left: 1rem;">Колонок:</label>
+                <input type="number" id="table-cols" value="3" min="1" max="10" style="width: 70px; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px;">
+                <button type="button" class="btn" id="table-gen-btn" style="background: #2563eb; color: #fff;">Создать сетку</button>
+            </div>
+            <div id="table-editor-wrap" style="margin-bottom: 1rem; overflow-x: auto;"></div>
+            <label style="display: block; margin-bottom: 0.25rem;">Или вставить готовый HTML таблицы:</label>
+            <textarea id="table-html-input" style="min-height: 140px;" placeholder="<table><thead>...</thead><tbody><tr><td>...</td></tr></tbody></table>" spellcheck="false"></textarea>
+            <div class="code-hint">Двойной клик по таблице в тексте — редактирование. Ячейки: Enter — новая строка, Tab — следующая ячейка.</div>
+        </div>
+        <div class="code-modal-footer">
+            <button type="button" class="btn btn-secondary" id="table-modal-cancel">Отмена</button>
+            <button type="button" class="btn btn-primary" id="table-modal-insert">Вставить</button>
+        </div>
+        <input type="hidden" id="table-edit-el" value="">
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Инициализация визуального редактора
@@ -595,6 +639,22 @@
                 ]
             }
         });
+
+        // Блот таблицы: атомарный блок по тегу TABLE (сохраняет верстку при загрузке и вставке)
+        const BlockEmbed = Quill.import('blots/block/embed');
+        class TableBlot extends BlockEmbed {
+            static create(value) {
+                const node = super.create();
+                node.innerHTML = typeof value === 'string' && value.trim() !== '' ? value : '<tbody><tr><td>&nbsp;</td></tr></tbody>';
+                return node;
+            }
+            static value(node) {
+                return node.innerHTML;
+            }
+        }
+        TableBlot.blotName = 'table';
+        TableBlot.tagName = 'TABLE';
+        Quill.register(TableBlot, true);
 
         // Загрузка существующего контента
         const contentTextarea = document.getElementById('content');
@@ -768,6 +828,144 @@
         // Выход из code-block по Enter на пустой последней строке
         quill.on('text-change', function() {
             document.getElementById('content').value = quill.root.innerHTML;
+        });
+
+        // ===== Вставка/редактирование таблиц =====
+        const tableModal = document.getElementById('table-modal-overlay');
+        const tableHtmlInput = document.getElementById('table-html-input');
+        const tableEditEl = document.getElementById('table-edit-el');
+        const tableEditorWrap = document.getElementById('table-editor-wrap');
+
+        function findTableAtCursor() {
+            const range = quill.getSelection();
+            if (!range) return null;
+            const blots = quill.scroll.descendants(
+                function(b) { return b.domNode && b.domNode.tagName === 'TABLE'; },
+                range.index,
+                Math.max(range.length, 1)
+            );
+            return blots && blots.length > 0 ? blots[0].domNode : null;
+        }
+
+        function openTableModal(tableEl) {
+            tableEditEl.value = tableEl ? '1' : '';
+            tableHtmlInput.value = tableEl ? tableEl.outerHTML : '';
+            tableEditorWrap.innerHTML = '';
+            if (!tableEl) {
+                buildGrid(parseInt(document.getElementById('table-rows').value, 10) || 3, parseInt(document.getElementById('table-cols').value, 10) || 3);
+            }
+            tableModal.classList.add('active');
+            if (!tableEl) document.getElementById('table-rows').focus();
+        }
+
+        function closeTableModal() {
+            tableModal.classList.remove('active');
+            tableHtmlInput.value = '';
+            tableEditEl.value = '';
+            tableEditorWrap.innerHTML = '';
+        }
+
+        function buildGrid(rows, cols) {
+            const table = document.createElement('table');
+            table.className = 'table-grid-editor';
+            const tbody = document.createElement('tbody');
+            for (let r = 0; r < rows; r++) {
+                const tr = document.createElement('tr');
+                for (let c = 0; c < cols; c++) {
+                    const td = document.createElement('td');
+                    td.contentEditable = 'true';
+                    td.textContent = '';
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            table.appendChild(tbody);
+            tableEditorWrap.innerHTML = '';
+            tableEditorWrap.appendChild(table);
+        }
+
+        document.getElementById('table-gen-btn').addEventListener('click', function() {
+            buildGrid(parseInt(document.getElementById('table-rows').value, 10) || 3, parseInt(document.getElementById('table-cols').value, 10) || 3);
+        });
+
+        document.getElementById('insert-table-btn').addEventListener('click', function() {
+            openTableModal(findTableAtCursor());
+        });
+
+        document.getElementById('table-modal-close').addEventListener('click', closeTableModal);
+        document.getElementById('table-modal-cancel').addEventListener('click', closeTableModal);
+        tableModal.addEventListener('click', function(e) {
+            if (e.target === tableModal) closeTableModal();
+        });
+
+        document.getElementById('table-html-input').addEventListener('input', function() {
+            if (this.value.trim() !== '') tableEditorWrap.innerHTML = '';
+        });
+
+        document.getElementById('table-modal-insert').addEventListener('click', function() {
+            let html = '';
+            if (tableEditorWrap.querySelector('table')) {
+                // Собираем из сетки, поддерживая шапку (первая строка выделена?)
+                const grid = tableEditorWrap.querySelector('table');
+                const tbl = document.createElement('table');
+                const tbody = document.createElement('tbody');
+                grid.querySelectorAll('tr').forEach(function(tr) {
+                    const newTr = document.createElement('tr');
+                    tr.querySelectorAll('td').forEach(function(td) {
+                        const newTd = document.createElement('td');
+                        newTd.innerHTML = td.innerHTML.replace(/<br\s*\/?>$/i, '').trim() === '' ? '&nbsp;' : td.innerHTML;
+                        newTr.appendChild(newTd);
+                    });
+                    tbody.appendChild(newTr);
+                });
+                tbl.appendChild(tbody);
+                html = tbl.outerHTML;
+            } else {
+                const raw = tableHtmlInput.value.trim();
+                if (raw !== '') {
+                    // Парсим введённый HTML, берём первую таблицу
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = raw;
+                    const found = tmp.querySelector('table');
+                    html = found ? found.outerHTML : '';
+                }
+            }
+
+            if (html.trim() === '') {
+                closeTableModal();
+                return;
+            }
+
+            const editing = tableEditEl.value === '1';
+            if (editing) {
+                const old = findTableAtCursor();
+                if (old) {
+                    const blot = window.Quill.find(old);
+                    if (blot) {
+                        const index = quill.getIndex(blot);
+                        const Delta = quill.constructor.import('delta');
+                        const delta = new Delta().retain(index).delete(blot.length()).insert({ table: html });
+                        quill.updateContents(delta, 'user');
+                        document.getElementById('content').value = quill.root.innerHTML;
+                        closeTableModal();
+                        return;
+                    }
+                }
+            }
+
+            const range = quill.getSelection(true);
+            const insertIndex = range ? range.index : quill.getLength();
+            const Delta = quill.constructor.import('delta');
+            const delta = new Delta().retain(insertIndex).insert('\n').insert({ table: html }).insert('\n');
+            quill.updateContents(delta, 'user');
+            document.getElementById('content').value = quill.root.innerHTML;
+            closeTableModal();
+        });
+
+        // Двойной клик по таблице в редакторе - открывает модалку правки
+        quill.root.addEventListener('dblclick', function(e) {
+            const t = e.target.closest('table');
+            if (t) openTableModal(t);
         });
     });
 

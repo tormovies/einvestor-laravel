@@ -203,6 +203,43 @@
     border: 1px solid #e5e7eb;
 }
 
+/* Таблицы */
+.post-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.9375rem;
+    display: block;
+    overflow-x: auto;
+}
+
+.post-content th,
+.post-content td {
+    border: 1px solid #d1d5db;
+    padding: 0.625rem 0.875rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.post-content thead th {
+    background: #f3f4f6;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.post-content tbody tr:nth-child(even) {
+    background: #f9fafb;
+}
+
+.post-content table code {
+    background: #f3f4f6;
+    color: #b91c1c;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    font-size: 85%;
+    font-family: Consolas, Monaco, 'Courier New', monospace;
+}
+
 .post-content ul,
 .post-content ol {
     margin: 1.5rem 0;
